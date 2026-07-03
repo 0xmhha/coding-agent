@@ -49,6 +49,7 @@
 | [harness-improvement-proposals-2026-06-17.md](harness-improvement-proposals-2026-06-17.md) | 활성 | 제안 1~3(git-guard·Stop·SessionStart) 머지(#41); 4~7 잔여 |
 | [reproduction-verification-runbook-2026-06-23.md](reproduction-verification-runbook-2026-06-23.md) | 재사용 절차 | ADR-0003 라이브 검증 프로토콜 |
 | [coordination-response-coding-agent-2026-06-29.md](coordination-response-coding-agent-2026-06-29.md) | 협의 스냅샷 | CKV §3 회신 — cks 도구 계약·bench·flow/invariant parity 갭·임베딩 A/B(Phase 2) |
+| [HANDOFF-phase2-pr77-2026-07-03.md](HANDOFF-phase2-pr77-2026-07-03.md) | 핸드오프 (활성) | Phase 2 착수 대기 — cks/ckv 재인덱싱 의존·PR-77 통합 bench 절차·다른 머신 재개 |
 
 ## 아카이브 (`archive/`) — 완료·superseded (이력 보존, 삭제 금지)
 
