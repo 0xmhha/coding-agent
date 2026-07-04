@@ -48,9 +48,12 @@ REQUIRED = [
     ("JIRA_API_TOKEN", SECRET, "Jira API token (secret)"),
 ]
 
-# --autonomous: granular permissions.allow (ADR §5.2) — the plugin's own MCP tools +
-# safe read-only bash. Pipeline WRITE actions (build/commit/edits) are intentionally
-# NOT auto-allowed; for fully hands-off runs the user sets permissions.defaultMode.
+# --autonomous: granular permissions.allow (ADR §5.2) — the plugin's own MCP tools,
+# read-only bash, and the pipeline's write path (file edits, build/test, feature-branch
+# git). Destructive git stays out: force-push / protected-branch push / commit-on-main
+# are DENIED and reset --hard / clean -f / tag push are ASKED by the git-guard hook
+# regardless of this allowlist. Merge/tag/release (gh pr merge, git tag) are also
+# intentionally NOT allowed here — they stay behind /coding-agent:merge and its gates.
 AUTONOMOUS_ALLOW = [
     "mcp__plugin_coding-agent_cks__*",
     "mcp__plugin_coding-agent_chainbench__*",
@@ -58,6 +61,28 @@ AUTONOMOUS_ALLOW = [
     "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)",
     "Bash(git rev-parse:*)", "Bash(git show:*)", "Bash(git branch:*)",
     "Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(rg:*)", "Bash(find:*)",
+    # pipeline write path (implementer/evaluator): file edits + workspace dirs
+    "Write", "Edit",
+    "Bash(mkdir:*)", "Bash(date:*)", "Bash(python3:*)",
+    # build & verify
+    "Bash(go build:*)", "Bash(go test:*)", "Bash(go vet:*)",
+    "Bash(gofmt:*)", "Bash(golangci-lint:*)", "Bash(make:*)",
+    # feature-branch git (guard hook still denies protected-branch/destructive ops)
+    "Bash(git add:*)", "Bash(git commit:*)", "Bash(git checkout:*)",
+    "Bash(git switch:*)", "Bash(git restore --staged:*)", "Bash(git push:*)",
+    # PR creation/inspection only — merge stays with /coding-agent:merge
+    "Bash(gh pr create:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)",
+    "Bash(gh pr checks:*)",
+]
+
+# --autonomous also registers permissions.deny: secret files the agent must never
+# read via the Read tool, even while the allowlist above is active (defense-in-depth;
+# mirrors gsd-core's installer denies). settings.local.json holds JIRA_API_TOKEN.
+AUTONOMOUS_DENY = [
+    "Read(.env)",
+    "Read(.env.*)",
+    "Read(.secrets)",
+    "Read(.claude/settings.local.json)",
 ]
 
 
@@ -165,18 +190,26 @@ def _repo_root_env(plugin_root: Path, repo_root: Path, override: str | None) -> 
     return (pack.get("verification") or {}).get("repo_root_env")
 
 
-def _merge_allow(path: Path, entries: list[str]) -> list[str]:
-    """Merge entries into permissions.allow (dedup). Returns newly-added entries."""
+def _merge_perms(path: Path, key: str, entries: list[str]) -> list[str]:
+    """Merge entries into permissions.<key> (dedup). Returns newly-added entries."""
     doc = _load_json(path)
     perms = doc.get("permissions") if isinstance(doc.get("permissions"), dict) else {}
-    allow = perms.get("allow") if isinstance(perms.get("allow"), list) else []
-    added = [e for e in entries if e not in allow]
-    allow.extend(added)
-    perms["allow"] = allow
+    lst = perms.get(key) if isinstance(perms.get(key), list) else []
+    added = [e for e in entries if e not in lst]
+    lst.extend(added)
+    perms[key] = lst
     doc["permissions"] = perms
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, indent=2) + "\n")
     return added
+
+
+def _merge_allow(path: Path, entries: list[str]) -> list[str]:
+    return _merge_perms(path, "allow", entries)
+
+
+def _merge_deny(path: Path, entries: list[str]) -> list[str]:
+    return _merge_perms(path, "deny", entries)
 
 
 def _ensure_gitignored(repo_root: Path, rel: str) -> None:
@@ -200,7 +233,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--interactive", action="store_true", help="prompt for missing values")
     ap.add_argument("--force", action="store_true", help="overwrite existing settings values")
     ap.add_argument("--autonomous", action="store_true",
-                    help="also register a granular permissions.allow (plugin MCP + read-only bash)")
+                    help="also register granular permissions.allow (plugin MCP + read-only bash + "
+                         "pipeline write path) and permissions.deny (secret files)")
     ap.add_argument("--project", default=None, help="domain pack project_id (else auto-detect)")
     args = ap.parse_args(argv)
 
@@ -258,17 +292,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {'repo_root_env':<18} {'UNKNOWN':<10} "
               "could not resolve active pack — pass --project <id>")
     print(f"  {'permissions':<18} {'NOTE':<10} "
-          "--autonomous registers granular allow (MCP + read-only bash); for build/commit/edits "
-          "also set permissions.defaultMode (not auto-set)")
+          "--autonomous registers granular allow (MCP + read-only bash + edits/build/"
+          "feature-branch git) and deny (secret files); merge/tag stay prompted")
 
     claude_dir = repo_root / ".claude"
 
-    # --autonomous: register the allowlist independent of --fix / env resolution.
+    # --autonomous: register the allow/deny lists independent of --fix / env resolution.
     if args.autonomous:
         w_allow = _merge_allow(claude_dir / "settings.local.json", AUTONOMOUS_ALLOW)
+        w_deny = _merge_deny(claude_dir / "settings.local.json", AUTONOMOUS_DENY)
         _ensure_gitignored(repo_root, ".claude/settings.local.json")
         print(f"\nregistered {len(w_allow)} permission(s) to .claude/settings.local.json allow"
               + (f": {', '.join(w_allow)}" if w_allow else " (already present)"))
+        print(f"registered {len(w_deny)} permission(s) to .claude/settings.local.json deny"
+              + (f": {', '.join(w_deny)}" if w_deny else " (already present)"))
 
     if not args.fix:
         if missing:

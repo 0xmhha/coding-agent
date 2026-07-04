@@ -13,7 +13,10 @@ argument-hint: "[--check | --fix] [--autonomous] [--project <id>]   (생략 시 
 - 시크릿(`JIRA_API_TOKEN`) → `{repo_root}/.claude/settings.local.json` (자동 .gitignore)
 - **활성 도메인팩의 `repo_root_env`(예 `GO_STABLENET_ROOT`) → 현재 repo 루트로 `settings.json` 에 자동 기록**
   (현재 폴더에서 실행 시; project_id 모호하면 `--project <id>`).
-- **`--autonomous`**: granular `permissions.allow`(플러그인 MCP + read-only bash)를 `settings.local.json` 에 등록(무프롬프트 opt-in).
+- **`--autonomous`**: granular `permissions.allow`(플러그인 MCP + read-only bash + 파이프라인 write path:
+  Write/Edit·go/make 빌드·feature-branch git·gh pr create)와 `permissions.deny`(`.env*`·`.secrets`·
+  `settings.local.json` Read 차단)를 `settings.local.json` 에 등록(무프롬프트 opt-in).
+  merge/tag/release 는 allowlist 에 없다 — `/coding-agent:merge` 게이트와 git-guard hook 이 유지된다.
 
 스크립트 `${CLAUDE_PLUGIN_ROOT}/scripts/setup.py` 가 실제 점검·기록을 수행한다(stdlib only).
 
@@ -27,7 +30,7 @@ argument-hint: "[--check | --fix] [--autonomous] [--project <id>]   (생략 시 
 - 기본(인자 없음): 점검(--check 동등) → 미완이면 §2 로 등록 제안·수행.
 - `--check`: 점검만(기록 안 함).
 - `--fix`: env 를 settings.json 에 기록(활성 팩 `repo_root_env` 포함 — 단 cwd 가 plugin repo 면 MISMATCH 로 건너뜀).
-- `--autonomous`: granular allowlist 등록(**`--fix` 없이도 동작**).
+- `--autonomous`: granular allow/deny 등록(**`--fix` 없이도 동작**).
 - `--project <id>`: 활성 도메인팩 명시(auto-detect 모호 시).
 
 ## 1. 실행 (플래그 전달)
@@ -71,8 +74,9 @@ argument-hint: "[--check | --fix] [--autonomous] [--project <id>]   (생략 시 
      - chainbench-mcp 가 PATH 에 없으면 그 설치 안내.
      - `--fix` 는 **활성 팩 repo_root_env(예 `GO_STABLENET_ROOT`)를 현재 repo 루트로 자동 기록** —
        `git rev-parse` 로도 흐르지만 명시화로 혼동 제거. project_id 모호 시 `--project <id>`.
-     - 무프롬프트가 필요하면 `--autonomous` 로 granular allow(플러그인 MCP + read-only bash) 등록.
-       build/commit/edits 까지 무프롬프트로 하려면 `permissions.defaultMode` 를 사용자가 추가 설정
+     - 무프롬프트가 필요하면 `--autonomous` 로 granular allow(플러그인 MCP + read-only bash +
+       Write/Edit·빌드·feature-branch git) + deny(시크릿 Read 차단) 등록. merge/tag 는 여전히 프롬프트
+       (또는 `/coding-agent:merge`). 그 밖의 도구까지 전면 무프롬프트는 `permissions.defaultMode` 사용자 설정
        (자동 설정 안 함 — 보안).
 ```
 

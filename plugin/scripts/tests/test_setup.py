@@ -82,6 +82,18 @@ class TestMergeAllow(unittest.TestCase):
             self.assertEqual(doc["env"], {"FOO": "bar"})          # untouched
             self.assertEqual(doc["permissions"]["allow"], ["keep", "new"])
 
+    def test_deny_merges_alongside_allow(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "settings.local.json"
+            setup._merge_allow(p, ["Bash(ls:*)"])
+            added = setup._merge_deny(p, ["Read(.env)", "Read(.secrets)"])
+            self.assertEqual(added, ["Read(.env)", "Read(.secrets)"])
+            # re-merge: dedup, allow untouched
+            self.assertEqual(setup._merge_deny(p, ["Read(.env)"]), [])
+            doc = json.loads(p.read_text())
+            self.assertEqual(doc["permissions"]["allow"], ["Bash(ls:*)"])
+            self.assertEqual(doc["permissions"]["deny"], ["Read(.env)", "Read(.secrets)"])
+
 
 class TestAutonomousIndependentOfFix(unittest.TestCase):
     """--autonomous must register the allowlist even without --fix (bug fix)."""
@@ -92,12 +104,26 @@ class TestAutonomousIndependentOfFix(unittest.TestCase):
             r = _run(d, "--autonomous")
             local = json.loads((d / ".claude" / "settings.local.json").read_text())
             self.assertEqual(local["permissions"]["allow"], setup.AUTONOMOUS_ALLOW)
+            self.assertEqual(local["permissions"]["deny"], setup.AUTONOMOUS_DENY)
             # no --fix -> no env block, no settings.json
             self.assertNotIn("env", local)
             self.assertFalse((d / ".claude" / "settings.json").exists())
             # secret-file path is gitignored
             self.assertIn(".claude/settings.local.json", (d / ".gitignore").read_text())
             self.assertIn("registered", r.stdout)
+
+    def test_autonomous_covers_pipeline_write_path(self):
+        """The allowlist must cover implementer/evaluator tool use (edits, build, git),
+        and must NOT include merge/tag/release entries — those stay prompted."""
+        for entry in ("Write", "Edit", "Bash(go test:*)", "Bash(make:*)",
+                      "Bash(git commit:*)", "Bash(git push:*)", "Bash(gh pr create:*)"):
+            self.assertIn(entry, setup.AUTONOMOUS_ALLOW)
+        joined = " ".join(setup.AUTONOMOUS_ALLOW)
+        for forbidden in ("gh pr merge", "git tag", "git merge", "Bash(git:*)", "Bash(gh:*)"):
+            self.assertNotIn(forbidden, joined)
+        # deny shields secrets (incl. the settings file that stores JIRA_API_TOKEN)
+        self.assertIn("Read(.env)", setup.AUTONOMOUS_DENY)
+        self.assertIn("Read(.claude/settings.local.json)", setup.AUTONOMOUS_DENY)
 
 
 class TestPluginRepoGuard(unittest.TestCase):

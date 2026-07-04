@@ -331,9 +331,13 @@ Autonomy (set automatically for `/analyze`; see state.config.autonomy):
   merge/tag/push autonomously — its §3 safety preconditions (APPROVED / CI green /
   MERGEABLE) and destructive-git guards are **never** bypassed.
 
-For true hands-off runs, launch Claude Code from a shell/project where
-`permissions.defaultMode: bypassPermissions` is set (see the go-stablenet
-`scripts/coding-agent.sh` launcher) so tool-use itself also never prompts.
+For hands-off tool use, run `/coding-agent:setup --autonomous` first: it registers a
+granular `permissions.allow` covering the pipeline's whole write path (Write/Edit,
+go/make build, feature-branch git, `gh pr create`) plus a `permissions.deny` for
+secret files — merge/tag stay prompted, and the git-guard hook's deny rules still
+apply. `permissions.defaultMode: bypassPermissions` (see the go-stablenet
+`scripts/coding-agent.sh` launcher) remains the blunt fallback for tools outside
+that allowlist.
 
 > `/work` remains the Jira-driven entry (interactive: prompts on BLOCKED recovery,
 > sensitive content, etc.). `/analyze` is the autonomous, Jira-free entry.
