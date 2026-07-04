@@ -15,6 +15,9 @@
 *.db
 *.test
 
+# Python
+__pycache__/
+
 # Node (legacy — TypeScript proxy removed in favor of Go)
 node_modules/
 dist/
