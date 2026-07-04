@@ -1,6 +1,7 @@
 ---
 description: Jira 티켓 기반 작업 시작. 티켓 읽기 → 민감정보 필터 → 작업 폴더 생성 → Orchestrator 디스패치.
 argument-hint: "<JIRA-ID, 예: STABLE-1234> [--local <path>]"
+allowed-tools: Read, Write, Edit, Bash, Agent, TodoWrite, mcp__plugin_coding-agent_cks, mcp__plugin_coding-agent_chainbench, mcp__plugin_coding-agent_jira-gateway
 ---
 
 # /coding-agent:work
