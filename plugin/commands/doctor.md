@@ -30,6 +30,9 @@ cks 도구를 로드(미인식이면 ToolSearch 1회)한 뒤:
 - **정합 교차(핵심)**:
   - `source_root == §1 repo_root` 인가? 다르면 **⚠ 다른 체크아웃을 인덱싱** — 검색이 엉뚱한 트리 반영.
   - `indexed_head == 현재 HEAD` 인가? 아니면 stale(단, *의도된 base 인덱스*일 수 있음 — 판단만, 재인덱싱 금지).
+  - `data_path`가 로컬 접근 가능하면 데이터셋 manifest(`{data_path 상위}/graph-db/manifest.json` 등)의
+    `src_root`·`src_commit`을 health의 `source_root`·`indexed_head`와 대조. 다르면 **⚠ config가 인덱스와
+    다른 체크아웃/커밋을 가리킴**(config 생성 시 `GO_STABLENET_ROOT` 폴백 사고 유형) → `source_root_mismatch`로 라우팅.
 - chainbench: `chainbench_status`(또는 config 조회)로 연결/프로파일 확인. 미연결이면 보고(SKIPPED, 차단 아님).
 - jira(`requirement_source != "local"` 일 때만): 가벼운 호출로 도달 확인. 미연결이면 보고.
 
