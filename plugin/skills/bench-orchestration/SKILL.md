@@ -67,11 +67,17 @@ transcript hook. (모델 비대칭 주의: A는 implement가 sonnet, B/C는 단�
       "ticket": "bench/fixtures/tickets/STABLE-0001.json",
       "oracle": { "chainbench_test": "basic/consensus" } }
   ],
-  "go_stablenet_root": "/abs/path/to/go-stablenet",
+  "go_stablenet_root": "../go-stablenet",  // 경로 해석 규칙은 아래 참조
   "batch_size": 1,                       // 한 invocation당 실행할 셀 수(token 한계)
   "config": { "max_eval_cycles": 3 }     // 셀당 bug-cycle 상한(§4.4 step e). 미지정 시 3.
 }
 ```
+
+**경로 해석 규칙(머신 이식성)**: manifest 안의 경로 필드(`go_stablenet_root`, `_requires.*` 등)에서
+**상대경로는 coding-agent 체크아웃 루트 기준으로 해석**한다 — sibling 레이아웃(docs/SETUP.md §2)에서
+sibling 레포는 `../<repo>`(예: `../go-stablenet`). git에 커밋되는 manifest에는 머신 절대경로를 넣지
+않는다 — 절대경로는 머신-로컬 오버라이드(비커밋 manifest 사본)에서만 허용. 해석 후 경로가 존재하지
+않으면 실행 전에 fail-loud로 중단한다.
 
 셀 집합 = `tasks × modes` (예: 1 task × 3 modes = 3 cells).
 

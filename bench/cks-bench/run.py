@@ -102,6 +102,17 @@ def _load_manifest(path: str) -> dict:
     if missing:
         print(f"error: manifest missing required keys: {missing}", file=sys.stderr)
         sys.exit(1)
+    # Relative go_stablenet_root resolves against the coding-agent checkout root
+    # (sibling layout: ../go-stablenet). Committed manifests must not embed
+    # machine-specific absolute paths — see bench/manifest.schema.json.
+    root = manifest["go_stablenet_root"]
+    if not os.path.isabs(root):
+        repo_root = os.path.normpath(os.path.join(_BENCH_ROOT, "..", ".."))
+        manifest["go_stablenet_root"] = os.path.normpath(os.path.join(repo_root, root))
+    if not os.path.isdir(manifest["go_stablenet_root"]):
+        print(f"error: go_stablenet_root does not exist: {manifest['go_stablenet_root']}",
+              file=sys.stderr)
+        sys.exit(1)
     return manifest
 
 
