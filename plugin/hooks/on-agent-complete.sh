@@ -3,7 +3,8 @@
 #
 # Fires after a sub-agent (orchestrator/planner/implementer/evaluator) finishes.
 # Reads the hook payload from stdin (Claude Code passes JSON) and writes two
-# things to every active workspace under .coding-agent/tickets/:
+# things to every active workspace under .coding-agent/tickets/ AND every active
+# bench cell under .coding-agent/bench/*/cells/:
 #   1. impl.log         — a one-line human-readable marker (quick index).
 #   2. agent-transcript.jsonl — a transcript record carrying the VERBATIM
 #      sub-agent prompt (input) and response (output), so a run can be replayed
@@ -23,8 +24,12 @@ if [ -z "${repo_root}" ]; then
   exit 0
 fi
 
+# Workspace roots: /work tickets + bench cells (both hold a state.json per
+# workspace). Bench cells were silently skipped before 2026-07-05, which zeroed
+# the token accounting compare.py derives from agent-transcript.jsonl.
 tickets_dir="${repo_root}/.coding-agent/tickets"
-[ -d "${tickets_dir}" ] || exit 0
+bench_dir="${repo_root}/.coding-agent/bench"
+[ -d "${tickets_dir}" ] || [ -d "${bench_dir}" ] || exit 0
 
 ts="$(date -u +%FT%TZ)"
 
@@ -55,7 +60,7 @@ if [ "${have_jq}" -eq 1 ]; then
 fi
 
 # Write to every active workspace (state.json present and not COMPLETED).
-for ws in "${tickets_dir}"/*/ ; do
+for ws in "${tickets_dir}"/*/ "${bench_dir}"/*/cells/*/ ; do
   [ -d "${ws}" ] || continue
   state_file="${ws}state.json"
   [ -f "${state_file}" ] || continue

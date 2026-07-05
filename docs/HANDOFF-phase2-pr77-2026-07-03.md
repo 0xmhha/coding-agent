@@ -109,9 +109,11 @@ cross-package 동명함수 random 바인딩 + silent drop을 닫았나? (닫혔�
   안 죽임 → 세션 재시작 필수).
 
 **T-3 · PR-77 통합 bench (핵심 측정).**
-- 매니페스트 `bench/manifests/stablenet-pr77.json`: task **STABLE-0005**, base_commit `0bf2f4d1b`,
-  go_stablenet_root `~/Work/github/test/pr-77`(부모 체크아웃), oracle.reference_fix =
-  `98f05c2a0 | bench/fixtures/pr77/expert-fix.diff`(전문가 fix 대조 기준), modes A_cks/B_code_only/C_code_skills.
+- 매니페스트 **`bench/manifests/stable-0005-abc.json`** (2026-07-05 정정: 종전 지목이던
+  `stablenet-pr77.json`은 deprecated `bench-analyzer-*`를 참조하는 구식 A/B/C 정의 — `_superseded_by`
+  표기됨, 실행 금지): task **STABLE-0005**, base_commit `0bf2f4d1b`, go_stablenet_root(체크아웃-상대 경로),
+  oracle.reference_fix = `bench/fixtures/pr77/expert-fix.diff`(전문가 fix 대조 기준),
+  modes A_cks/B_code_only/C_project_skills (whole-approach solver).
 - 실행: `/coding-agent:bench`(bench-orchestration 스킬) — **autopilot 세션 + 사용자 승인 필요**.
   cks는 HTTP(`CKS_MCP_URL`); A_cks만 cks 필요, B/C는 grep/skills.
 - **모델축 2회**: reindex-A(bge-m3)=현행-프로덕션 baseline / reindex-B(Qwen3)=A→B 임베딩 델타. 각 인덱스에
