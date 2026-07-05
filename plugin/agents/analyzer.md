@@ -553,7 +553,7 @@ NECESSARY runtime conditions (idle/empty-block window, timing, account class, fe
 CONSTRUCT them in the setup (e2e: §5b step 3b idle window). Only after a faithful setup *still*
 fails to reproduce may you downgrade the hypothesis. **Never swap to a different, more-easily-
 reproducible defect and call it this ticket** — that is precisely how a fix lands on the wrong
-root cause (see docs/archive/test/pr-77 fidelity analysis).
+root cause.
 
 If, after a faithful setup honoring the above, the symptom genuinely cannot be made RED, this is
 `reproduction_unobtainable`:
@@ -606,8 +606,8 @@ Set the marker `states.ANALYSIS.reproduction_confirmed = true`.
 ## 5c. e2e ROOT-CAUSE diagnosis loop (instrument → rebuild → rerun repro → observe → iterate)
 
 **Why this exists.** For an `e2e`-tier bug, static cks reasoning (§4) often leaves competing
-candidate edges (cycle 1 of the GasTip stall guessed "remote-only eviction" and was wrong — the
-tx was actually in `t.locals`). Settling that statically and handing a *guess* to the Planner
+candidate edges, and a first static guess at the broken edge is frequently wrong. Settling that
+statically and handing a *guess* to the Planner
 makes the pipeline pay a full IMPLEMENT → EVALUATION bounce (~30-min chainbench + suite) **per
 wrong hypothesis**. Instead, **pin the broken edge HERE, by runtime observation, before handing
 off** — so the FIRST fix is correct. This is the `investigative-probe` skill applied at the e2e
@@ -659,10 +659,9 @@ while root cause NOT runtime-confirmed AND iter < 4:        # time-boxed; see bu
 - chainbench_stop the diagnosis network when done (the Evaluator brings its own up, §7.x).
 
 **Then finalize §4 output with the runtime evidence:** rewrite analysis.md `## Root cause` to name
-the **runtime-confirmed broken edge** (`file:line` + the observed log line as evidence, e.g. "node-1
-log: sender marked local → tx stored in t.locals; RemotesBelowTip Range(false,true) never visits
-locals → not evicted"), and make `## Affected sites` / `related-code.json.affected_sites` exhaustive
-(add the sibling path the observation revealed — here the `t.locals` eviction path — as a
+the **runtime-confirmed broken edge** (`file:line` + the observed log line as evidence), and make
+`## Affected sites` / `related-code.json.affected_sites` exhaustive
+(add any sibling path the observation revealed as a
 `must_fix` row, so the Planner's §5.2b and the Evaluator's §4.8 both cover it). This is the report
 the loop produces; the fix is still the Planner/Implementer's job (§8 boundaries).
 

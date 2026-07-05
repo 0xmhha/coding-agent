@@ -75,8 +75,8 @@ GREEN (evaluator):   재현 오라클을 다시 실행 → 반드시 PASS(=문�
 
 RED 게이트는 "아무 assertion이나 base에서 실패"가 아니라 **"티켓이 기술한 증상을 인코딩한 바로 그
 assertion이 실패"** 여야 통과다. 인접한 다른 결함이 우연히 실패해도 그건 이 티켓의 재현이 아니다.
-(이게 무력하면 — 실제로 PR-77 GasTip 런에서 그랬듯 — 정답 근본원인을 손에 쥐고도 재현 가능한 *다른*
-결함으로 갈아타 엉뚱한 곳을 고치게 된다. docs/archive/test/pr-77 분석 참고.)
+(이게 무력하면 정답 근본원인을 손에 쥐고도 재현 가능한 *다른*
+결함으로 갈아타 엉뚱한 곳을 고치게 된다.)
 
 - **symptom_assertion 명시(필수)**: 재현 테스트에서 *어느* assertion이 티켓 증상인지 reproduction.json
   `symptom_assertion`에 적는다. base(미수정)에서 **그 assertion이 RED**여야 `symptom_red_confirmed=true`.
