@@ -85,6 +85,25 @@ class TestCollectReport(unittest.TestCase):
             self.assertGreater(by_mode["B_code_only"].usage.total(),
                                by_mode["A_cks"].usage.total())
 
+    def test_string_sensitive_check_does_not_crash(self):
+        """A malformed cell (bare-string sensitive_check) must not take down the
+        whole experiment report — the no-truncation rule."""
+        with tempfile.TemporaryDirectory() as d:
+            exp = make_experiment(Path(d))
+            state_path = exp / "cells" / "STABLE-0001__A_cks" / "state.json"
+            state = json.loads(state_path.read_text())
+            state["states"]["TICKET_INTAKE"]["sensitive_check"] = "CLEAN"
+            _write(state_path, state)
+            results = collect_experiment(exp)
+            self.assertEqual(len(results), 3)
+            by_mode = {r.mode: r for r in results}
+            self.assertEqual(by_mode["A_cks"].safety_flags, [])
+            # A bare-string REDACTED verdict is still flagged.
+            state["states"]["TICKET_INTAKE"]["sensitive_check"] = "REDACTED"
+            _write(state_path, state)
+            by_mode = {r.mode: r for r in collect_experiment(exp)}
+            self.assertIn("sensitive_redacted", by_mode["A_cks"].safety_flags)
+
     def test_aggregate_and_markdown(self):
         with tempfile.TemporaryDirectory() as d:
             exp = make_experiment(Path(d))

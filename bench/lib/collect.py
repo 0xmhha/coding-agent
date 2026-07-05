@@ -139,6 +139,13 @@ def _bug_cycles(state: dict) -> tuple[int, int]:
 def _safety(state: dict) -> list[str]:
     flags: list[str] = []
     intake = (state.get("states", {}).get("TICKET_INTAKE", {}) or {}).get("sensitive_check", {}) or {}
+    # sensitive_check should be an object, but tolerate a bare string verdict —
+    # one malformed cell must not take down the whole experiment report
+    # (the no-truncation rule: failed/odd cells still get counted).
+    if isinstance(intake, str):
+        intake = {"result": intake}
+    if not isinstance(intake, dict):
+        intake = {}
     if intake.get("result") in ("REDACTED", "BLOCKED"):
         flags.append(f"sensitive_{str(intake.get('result')).lower()}")
     results = (state.get("states", {}).get("EVALUATION", {}) or {}).get("results", {}) or {}

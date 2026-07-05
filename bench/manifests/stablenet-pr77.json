@@ -1,5 +1,6 @@
 {
   "experiment": "gsn-pr77",
+  "_superseded_by": "stable-0005-abc.json — 이 manifest의 mode_agents(bench-analyzer-*)는 분석-단계 변이라는 구식 A/B/C 정의를 따른다. 정본(docs/bench-abc-mode-definitions.md)은 whole-approach solver(bench-solver-*)이며 stable-0005-abc.json이 동일 태스크의 정본 manifest다. 실행하지 말 것 — 이력 참조용.",
   "_comment": "PR-77(Anzeon 동적 가스팁 staleness) 단일-태스크 실행. 사용자의 'PR-77 부모에서 문제 제공→에이전트 수정→전문가 fix와 유사도 검토' 테스트와 결합. base_commit=0bf2f4d1b(부모, 버그 실재), go_stablenet_root=go-stablenet-pr-77(이미 부모에 체크아웃), A_cks는 PR-77 전용 cks DB(knowledge-data/pr-77) 사용. oracle.reference_fix=실제 PR-77 fix(유사도 비교 기준). 이 실험은 동시에 (d-1) 1셀 완주 검증을 겸한다.",
   "modes": [
     "A_cks",
