@@ -1,5 +1,11 @@
 # HANDOFF — coding-agent Phase 2 (PR-77 통합 점검) 착수 대기 — 2026-07-03
 
+> **STATUS UPDATE (2026-07-05):** §0의 대기 2건(CKV reindex-A + CKS config swap)은 **해소됨** —
+> 새 머신 `knowledge-data/pr-77`에서 수신 확인, cks-mcp HTTP 서빙 + health/freshness 단언 통과.
+> **§4.2 T-2 완료, T-3 진입가능.** flow/invariant 4종 노출도 확인(T-4 enabler, D-4).
+> 정본 graph.db sha 단언은 이 머신 재빌드로 무효 — **commit(`0bf2f4d1b`)+schema(1.23) 단언으로 대체**.
+> 최신 상태는 `docs/WORKLIST.md` 2026-07-05 절이 SSoT.
+
 > **성격:** Tier 3 (status/handoff, dated). **다른 머신/세션이 이 문서 하나로 재개**할 수 있도록
 > 컨텍스트·경로·커밋·의존성·실행절차를 인라인한다. SSoT는 코드 + `docs/WORKLIST.md`.
 > **머신-종속 경로**는 이 머신(`/Users/wm-it-25_0220/Work/github/…`) 기준 — 다른 머신은 `docs/SETUP.md`의

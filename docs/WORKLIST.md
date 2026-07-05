@@ -15,6 +15,32 @@
 
 ---
 
+## 진척 갱신 (2026-07-05) — Phase 2 선행 의존 해소 + T-2 완료
+
+**T-2(cks 배선) 완료.** Phase 2를 막던 대기 2건이 이 머신(`~/work/github/0xmhha/auto-coding`)에서 충족 확인·배선·단언 통과:
+
+- `knowledge-data/pr-77`에 **graph-db**(schema 1.23, src_commit `0bf2f4d1b`, 이 머신 재빌드) +
+  **vector-db = CKV reindex-A**(bge-m3, dim 1024, `0bf2f4d1b`, 15,413 chunks) 실재.
+- **CKS config swap 완료**: cks-mcp가 `code-knowledge-system/cks-stablenet.yaml`(HTTP)로 위 DB 서빙.
+  `cks.ops.health` = ok/serviceable, source_root = go-stablenet-pr-77, `cks.ops.freshness` fresh=true **실측 단언 통과**.
+- ⚠ **sha 단언 대체**: 정본 graph.db sha `16ee6fb7…`는 구 머신 빌드의 지문 — 이 머신 것은 재빌드본이라
+  sha 불일치가 정상(빌드 비결정성; handoff §6이 허용한 재빌드 경로). 동일성 단언은
+  **src_commit `0bf2f4d1b` + schema ≥1.19(1.23) + parse_errors 0**으로 다운그레이드.
+- **사고 발견+수정**: config 생성기의 silent fallback(`GO_STABLENET_ROOT` 미지정→`../go-stablenet`)으로
+  source_root가 인덱스와 다른 체크아웃을 가리켰음 → (a) `gen-cks-config.sh` 생성-전 정합성 단언(cks PR #31),
+  (b) bench manifest 머신-절대경로 제거 + 체크아웃-루트-상대 해석 규칙(coding-agent PR #53),
+  (c) doctor에 데이터셋 manifest↔health 교차검증 추가(PR #53).
+- **★ flow/invariant 4종 노출 확인(T-4 enabler 도착, D-4)**: cks tools/list에
+  `get_flow`/`expand_flow`/`find_branches`/`get_invariant_enforcement` 실재, `find_branches` 실동작
+  확인(PR-77 증상→when·then·at 후보). 단 **flow corpus 커버리지 부분적**(`get_flow(SetCurrentBlock)`=no flow)
+  → CKS/CKV에 완료출하·커버리지 확인 필요([`coordination-outbound-2026-07-05.md`](./coordination-outbound-2026-07-05.md)).
+
+**Phase 2 action items 상태:** 1 D-5 relay = 문안 확정(위 outbound 문서, 세션 전달 대기) ·
+2 cks 배선 = ✅ 완료 · 3 PR-77 통합 bench = 🟡 **진입가능**(reindex-A 축; autopilot 승인만 대기.
+reindex-B(Qwen3)는 CKV 인덱스 대기) · T-4 H 가드레일 = enabler 도착, **T-3 측정 후 착수**(교란 원칙).
+
+---
+
 ## 진척 갱신 (2026-06-29) — 06-22 스냅샷 이후 닫힌 것 + 신규 잔여
 
 06-22 이후 #16~#35 머지로 여러 스트림이 닫혔다. 이 절이 최신 기준, 아래 06-22 절은 이력.
