@@ -206,10 +206,14 @@ When the Evaluator reports all stages green:
        text="{ticket_id}: {summary}", context="pr_title").text
 
 4. Create PR
+   # PR base = the repo's actual default branch — never assume "main"
+   # (e.g. go-stablenet's default is "dev").
+   bash: default_branch=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+         [ -n "$default_branch" ] || default_branch=$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)
    bash: gh pr create \
      --title "{title}" \
      --body "{body}" \
-     --base main \
+     --base {default_branch} \
      --head {branch}
 
 5. Labels (best-effort; failures are warnings)

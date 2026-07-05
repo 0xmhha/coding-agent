@@ -118,12 +118,15 @@ Jira 티켓 없이 **자유 텍스트 요구사항**으로 자동화 파이프�
    비어있지 않아도 진행한다 — planner 가 ANALYSIS 에서 cks 로 보강한다(프롬프트 없음).
 
 5.3. state.json 초기화
+   base_ref = bash: git rev-parse HEAD    # 지금 체크아웃된 커밋이 이 티켓의 베이스 — 이후 어떤
+                                          # 단계도 다른 브랜치로 checkout/pull 해 베이스를 옮기지 않는다
    state-machine.init_state(
      ticket_id={local_id},
      ticket_type={work_type},
      workspace_dir={workspace},
      pipeline_variant={pipeline_variant},
-     requirement_source="local"
+     requirement_source="local",
+     base_ref={base_ref}
    )
    # autonomy 는 requirement_source="local" 에서 {mode:auto, on_blocked:escalate,
    # auto_merge:false} 로 유도된다. --auto-merge 가 주어졌으면 init_state 후

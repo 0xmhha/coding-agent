@@ -307,7 +307,9 @@ bash: cd {repo_root} && {run_cmd}            → green_at_head = (exit == 0)
 # fix absent), proving a real red→green on the branch:
 bash: git -C {repo_root} checkout {repro_commit}
 bash: cd {repo_root} && {run_cmd}            → red_at_repro = (exit != 0)
-bash: git -C {repo_root} checkout {branch}   # restore HEAD
+bash: git -C {repo_root} checkout {branch}   # restore HEAD (fallback: the commit
+      # recorded before this check, or state.config.base_ref, when {branch} is unset —
+      # NEVER restore to a default branch; that would move the base)
 
 # The implementer must NOT have edited the oracle:
 bash: git -C {repo_root} diff {repro_commit} HEAD -- {test_file}   → must be empty
@@ -720,7 +722,9 @@ red_at_parent = reproduction.json.red_confirmed        # provenance: "proven at 
 # OR retrieval_health.degraded == true where extra assurance is warranted). This is the ONLY path
 # that pays for a parent rebuild + restart:
 if strict_repro_reconfirm:
-  parent = states.IMPLEMENTATION.reproduction_commit (or `git -C {repo_root} merge-base main HEAD`)
+  parent = states.IMPLEMENTATION.reproduction_commit (or state.config.base_ref;
+           last resort `git -C {repo_root} merge-base {default_branch} HEAD` where
+           default_branch = `git symbolic-ref --short refs/remotes/origin/HEAD` — never assume "main")
   bash: git -C {repo_root} stash -u 2>/dev/null; git -C {repo_root} checkout {parent}
   bash: cd {repo_root} && {ver.build.binary_cmd}       # go-stablenet: make gstable → {ver.build.artifact}
   chainbench_restart({ binary_path: "{repo_root}/{ver.build.artifact}", project_root: {repo_root} })

@@ -191,11 +191,14 @@ Jira 티켓 기반 자동화 작업을 시작한다.
                    작업은 진행되지만, Planner가 추론으로 보강할 수 있습니다."
 
 6.3. state.json 초기화
+   base_ref = bash: git rev-parse HEAD    # 지금 체크아웃된 커밋이 이 티켓의 베이스 — 이후 어떤
+                                          # 단계도 다른 브랜치로 checkout/pull 해 베이스를 옮기지 않는다
    state-machine.init_state(
      ticket_id={jira_id},
      ticket_type={work_type},
      workspace_dir={workspace},
-     pipeline_variant={pipeline_variant}
+     pipeline_variant={pipeline_variant},
+     base_ref={base_ref}
    )
 
 6.4. TICKET_INTAKE.sensitive_check 기록

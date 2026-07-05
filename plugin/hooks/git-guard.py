@@ -48,17 +48,69 @@ def _git(args):
         return ""
 
 
-def _auto_merge_enabled():
-    """True if any recent active workspace opted into auto_merge (relaxes tag push)."""
+def _workspaces():
+    """All parseable pipeline workspaces' state.json under the cwd repo root."""
     root = _git(["rev-parse", "--show-toplevel"]) or os.getcwd()
+    out = []
     for p in glob.glob(os.path.join(root, ".coding-agent", "tickets", "*", "state.json")):
         try:
-            st = json.load(open(p, encoding="utf-8"))
+            out.append(json.load(open(p, encoding="utf-8")))
         except Exception:
             continue
+    return out
+
+
+def _auto_merge_enabled():
+    """True if any recent active workspace opted into auto_merge (relaxes tag push)."""
+    for st in _workspaces():
         if ((st.get("config") or {}).get("autonomy") or {}).get("auto_merge") is True:
             return True
     return False
+
+
+_TERMINAL = {"COMPLETION", "COMPLETED", "BLOCKED"}
+
+
+def _active_base_guards():
+    """(ticket branches, base refs, latest_policy) of in-flight workspaces.
+
+    In-flight = current_state is non-terminal. These are the tickets whose base
+    must not be moved by a branch switch or a pull (implementer §3.1: the base
+    is the HEAD recorded at intake, NOT the latest default branch).
+    """
+    branches, bases, latest = set(), set(), False
+    for st in _workspaces():
+        if (st.get("current_state") or "") in _TERMINAL or not st.get("current_state"):
+            continue
+        cfg = st.get("config") or {}
+        b = ((st.get("states") or {}).get("IMPLEMENTATION") or {}).get("branch")
+        if b:
+            branches.add(b)
+        if cfg.get("base_ref"):
+            bases.add(cfg["base_ref"])
+        if cfg.get("base_policy") == "latest":
+            latest = True
+    return branches, bases, latest
+
+
+def _checkout_target(cmd):
+    """(verb, target) of a `git checkout|switch` — target '--' = file restore,
+    '-b' = branch creation, else the first non-option token (branch/sha), or None."""
+    m = re.search(r'\bgit\b[^;&|]*\b(checkout|switch)\b([^;&|]*)', cmd)
+    if not m:
+        return None, None
+    rest = m.group(2)
+    if re.match(r'\s+--(\s|$)', rest):
+        return m.group(1), "--"
+    for tok in rest.split():
+        if tok in ("-b", "-B", "-c", "-C"):
+            return m.group(1), "-b"
+        if tok == "--":
+            return m.group(1), "--"
+        if tok.startswith("-"):
+            continue
+        return m.group(1), tok
+    return m.group(1), None
 
 
 def main():
@@ -97,6 +149,39 @@ def main():
                  f"Committing directly on '{branch}' is blocked. Create a feature branch "
                  f"first (git checkout -b <branch>) and commit there.")
             return 0
+
+    # --- ask: base-moving ops while a pipeline ticket is in flight ---
+    # The ticket's base is the HEAD recorded at intake (state.config.base_ref).
+    # Switching to another named branch or pulling would silently change the code
+    # under the ticket (e.g. jump a pinned pre-fix commit to the latest default
+    # branch). Allowed without asking: branch creation (-b/-c), file restore
+    # (checkout -- <path>), detached checkouts of commit hashes / HEAD-relative
+    # refs (evaluator's red-check), and the ticket's own branch / base_ref.
+    verb, target = _checkout_target(cmd)
+    is_pull = re.search(r'\bgit\b[^;&|]*\bpull\b', cmd) is not None
+    if (verb and target not in (None, "--", "-b")) or is_pull:
+        branches, bases, latest_ok = _active_base_guards()
+        if (branches or bases) and not latest_ok:
+            if is_pull:
+                emit("ask", "A pipeline ticket is in flight and its base is pinned "
+                            "(state.config.base_ref). `git pull` would move the working "
+                            "tree past that base. Confirm, or set base_policy=\"latest\" "
+                            "if syncing is intended.")
+                return 0
+            allowed = (
+                target in branches
+                or target in bases
+                or any(b.startswith(target) for b in bases)   # abbreviated sha of base_ref
+                or re.fullmatch(r'[0-9a-f]{7,40}', target) is not None  # detached commit (red-check)
+                or target == "HEAD" or target.startswith("HEAD~") or target.startswith("HEAD^")
+            )
+            if not allowed:
+                emit("ask", f"A pipeline ticket is in flight and its base is pinned. "
+                            f"`git {verb} {target}` switches to another branch, which changes "
+                            f"the base code under the ticket. Work stays on the ticket branch "
+                            f"created from state.config.base_ref (implementer §3.1). Confirm "
+                            f"only if you intend to abandon that base.")
+                return 0
 
     # --- ask: destructive history/tree ops ---
     if re.search(r'\breset\b[^;&|]*--hard', cmd):

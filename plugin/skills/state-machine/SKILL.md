@@ -44,6 +44,11 @@ coding-agent 파이프라인의 상태 전이를 관리한다. 이 skill은 `Rea
     "max_eval_cycles": 3,
     "impl_model": "sonnet-4.6",
     "planning_model": "opus-4.7",
+    "base_ref": null,            // intake 시점 `git rev-parse HEAD` — 이 티켓의 베이스 커밋(불변).
+                                 // implementer 는 여기서 분기한다. 다른 브랜치 checkout/pull 로
+                                 // 베이스를 옮기지 않는다 (implementer §3.1).
+    "base_policy": "current",    // "current" (default: 현재 HEAD 가 베이스) | "latest" (opt-in:
+                                 // 원격 기본 브랜치 최신에서 분기 — origin/HEAD 해석, main 가정 금지)
     "autonomy": {
       "mode": "interactive",     // "interactive" (default) | "auto"
       "on_blocked": "halt",      // "halt" (default) | "escalate" — what to do at BLOCKED/limits
@@ -164,6 +169,8 @@ coding-agent 파이프라인의 상태 전이를 관리한다. 이 skill은 `Rea
      - `"jira"`   → `{ mode: "interactive", on_blocked: "halt",     auto_merge: false }`
      - (호출자가 autonomy 를 명시 전달하면 그 값을 우선한다. auto_merge 기본은 항상 false —
         merge/push/tag 는 별도 게이트 유지.)
+   - `config.base_ref` = intake 시점의 `git rev-parse HEAD` (호출 커맨드가 전달; 없으면 지금 실행해 채움).
+     `config.base_policy`는 호출자가 명시하지 않으면 `"current"`.
    - `created_at`을 현재 시각으로 설정
    - `current_state`는 `"TICKET_INTAKE"`
    - 모든 `states[*].status`는 `"pending"`
