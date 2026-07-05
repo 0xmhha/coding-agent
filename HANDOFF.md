@@ -1,5 +1,11 @@
 # Coding Agent — Cross-Session Handoff
 
+> ⚠️ **SUPERSEDED (2026-07-05):** 이 문서는 **2026-06-05 스냅샷**(R1′ 직후)이며 이후 갱신되지 않았다.
+> 현재 작업 SSoT = [`docs/WORKLIST.md`](docs/WORKLIST.md), 재개 컨텍스트 =
+> [`docs/HANDOFF-phase2-pr77-2026-07-03.md`](docs/HANDOFF-phase2-pr77-2026-07-03.md), 문서 인덱스 =
+> [`docs/DOC-MAP.md`](docs/DOC-MAP.md). §3(시스템 개요)·§5(설계 결정 Why)는 여전히 유효한 레퍼런스이나,
+> §1/§6/§7/§10(상태·완료작업·남은작업·위험)은 stale — 현재 상태로 믿지 말 것.
+
 > 다른 머신/다른 세션에서 작업을 이어받기 위한 자기완결적 컨텍스트 문서.
 > 이 저장소를 clone 한 새 세션이 이 문서만으로 같은 목적·같은 규칙으로 작업을 계속할 수 있도록 작성됨.
 
