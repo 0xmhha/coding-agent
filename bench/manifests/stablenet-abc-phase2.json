@@ -42,7 +42,7 @@
       }
     }
   ],
-  "go_stablenet_root": "/Users/wm-it-25_0220/Work/github/go-stablenet",
+  "go_stablenet_root": "../go-stablenet",
   "batch_size": 1,
   "config": {
     "max_eval_cycles": 3

@@ -54,8 +54,9 @@ def main(argv=None) -> int:
         print(f"no cells under {exp}")
         return 1
 
-    # repo root from any cell's manifest-implied path; fall back to known root
-    root = "/Users/wm-it-25_0220/Work/github/go-stablenet"
+    # go-stablenet checkout: env override, else the sibling of the coding-agent repo
+    root = os.environ.get("GO_STABLENET_ROOT") or os.path.normpath(
+        os.path.join(_BENCH_ROOT, "..", "..", "..", "go-stablenet"))
 
     cks_tool = None
     cks_ctx = None

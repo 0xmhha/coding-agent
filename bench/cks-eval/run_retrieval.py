@@ -17,7 +17,9 @@ import json, os, re, subprocess, collections, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path: sys.path.insert(0, HERE)
-ROOT = "/Users/wm-it-25_0220/Work/github/go-stablenet"
+# go-stablenet checkout: env override, else the sibling of the coding-agent repo
+ROOT = os.environ.get("GO_STABLENET_ROOT") or os.path.normpath(
+    os.path.join(HERE, "..", "..", "..", "go-stablenet"))
 BUILD_DIRS = ["consensus", "core", "systemcontracts", "eth", "params", "cmd", "common"]
 _STOP = {"the","and","are","how","what","does","do","is","in","of","to","a","an","for","with",
          "which","where","when","why","that","this","go","stablenet","wbft","코드","파일","함수",

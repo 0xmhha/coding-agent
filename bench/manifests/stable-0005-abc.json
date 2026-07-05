@@ -22,7 +22,7 @@
       "_quality": "clean (base==indexed head 0bf2f4d1b -> zero index drift; cross-module staleness)"
     }
   ],
-  "go_stablenet_root": "/Users/wm-it-25_0220/Work/github/test/pr-77",
+  "go_stablenet_root": "../go-stablenet-pr-77",
   "batch_size": 1,
   "config": { "max_eval_cycles": 3 }
 }

@@ -45,7 +45,7 @@
         }
       }
     },
-    "go_stablenet_root": { "type": "string", "description": "absolute path to the go-stablenet repo under test" },
+    "go_stablenet_root": { "type": "string", "description": "path to the go-stablenet repo under test. Relative paths resolve against the coding-agent checkout root, so a sibling repo is ../go-stablenet (sibling layout, docs/SETUP.md). Committed manifests must not embed machine-specific absolute paths; absolute paths are for machine-local (uncommitted) overrides only." },
     "batch_size": { "type": "integer", "minimum": 1, "default": 1,
       "description": "cells to run per /bench invocation (token-limit-aware)" },
     "config": {

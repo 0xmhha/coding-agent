@@ -24,6 +24,6 @@
       }
     }
   ],
-  "go_stablenet_root": "/abs/path/to/go-stablenet",
+  "go_stablenet_root": "../go-stablenet",
   "batch_size": 1
 }
