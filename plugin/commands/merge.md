@@ -193,11 +193,13 @@ warnings — the user keeps the merged code either way.
      mcp__plugin_coding-agent_jira-gateway__jira_add_comment(ticket_id, result.text)
 
 6.3. Local branch sync
-     bash: git -C {repo_root} checkout main
-     bash: git -C {repo_root} pull --ff-only origin main
+     # default_branch = the repo's actual default (origin/HEAD) — never assume "main"
+     bash: default_branch=$(git -C {repo_root} symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||'); [ -n "$default_branch" ] || default_branch=main
+     bash: git -C {repo_root} checkout {default_branch}
+     bash: git -C {repo_root} pull --ff-only origin {default_branch}
      # The remote branch is already deleted by --delete-branch. The local
-     # branch may linger; remove it only if it's fully merged into main.
-     bash: git -C {repo_root} branch --merged main | grep -E "^\s*{branch}\s*$" \
+     # branch may linger; remove it only if it's fully merged into the default branch.
+     bash: git -C {repo_root} branch --merged {default_branch} | grep -E "^\s*{branch}\s*$" \
            | xargs -r git -C {repo_root} branch -d
      If a manual unmerged version remains, leave it alone — never use
      `git branch -D` on someone's local work.

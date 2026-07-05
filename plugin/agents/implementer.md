@@ -108,11 +108,26 @@ else:
 
 ### 3.1 Fresh start
 
+Branch from the CURRENT HEAD — never move the base. The checkout the user (or the
+dispatching command) set up IS the base code for this ticket; switching to another
+branch or pulling would silently change what is being fixed (this is how a pinned
+reproduction commit gets destroyed).
+
 ```
-bash: git fetch origin
-bash: git checkout main && git pull origin main
-bash: git checkout -b {branch}
+base_ref = state.config.base_ref        # recorded at intake; if absent:
+if base_ref is null:
+  base_ref = bash: git rev-parse HEAD   # pin the base now, write it back to state.config.base_ref
+if `git rev-parse HEAD` != base_ref:
+  # HEAD moved between intake and dispatch — branch from the recorded base, not from wherever HEAD drifted
+  bash: git checkout -b {branch} {base_ref}
+else:
+  bash: git checkout -b {branch}
 ```
+
+Do NOT `git fetch` / `git checkout <other-branch>` / `git pull` here. Syncing to the
+latest default branch is opt-in: only when `state.config.base_policy == "latest"`
+(never the default) may the branch be created from the remote default branch
+(resolve it via `git symbolic-ref refs/remotes/origin/HEAD` — do not assume "main").
 
 If the branch already exists and is unrelated to this ticket (no commits
 referencing ticket_id):
@@ -125,10 +140,12 @@ NEVER force-delete or force-reset an existing branch (in either mode).
 ### 3.2 Resume
 
 ```
-bash: git fetch origin
-bash: git checkout {branch}
-bash: git pull --rebase origin {branch}     # if remote exists; otherwise skip
+bash: git checkout {branch}      # returning to this ticket's own branch — allowed
 ```
+
+Remote sync is opt-in: run `git fetch origin && git pull --rebase origin {branch}`
+ONLY when `state.config.base_policy == "latest"` and the branch has a remote
+counterpart. Default is no network sync — the local branch state is the base.
 
 If pull --rebase fails because of conflicts:
 - `state.config.autonomy.mode == "auto"`: do NOT ask. `git rebase --abort` to restore
