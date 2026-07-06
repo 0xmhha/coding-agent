@@ -238,6 +238,31 @@ if stale (indexed_head != current_head, or changed_files non-empty):
 ```
 If unavailable/fails, record "index stale; analysis may miss recent changes" and continue.
 
+### 3.3c Index-identity / contamination gate (cks serves the RIGHT commit — fail-loud)
+
+Freshness (§3.3b) asks "is the index *current*"; this asks "is the index *the right index*".
+A cks that is healthy and fresh can still be **serving a different commit's knowledge** than the
+one this ticket works on — e.g. the wrong DB was wired, an index built at a sibling commit, or a
+polluted/hand-edited index. That is silent contamination: retrieval looks fine but grounds the
+analysis in code that is not what you are fixing → confidently-wrong.
+
+```
+base_ref = state.config.base_ref            # the commit this work runs on (state.json)
+served   = fresh.indexed_head               # the commit the cks index was built from
+# Only meaningful when base_ref is a pinned sha (base_policy != "current"/HEAD-tracking):
+if base_ref is a fixed sha AND served is known AND served != base_ref:
+  # NOT a staleness-refresh case — an incremental re-index cannot fix a wrong-commit index.
+  write analysis.md "Retrieval backend: CONTAMINATED — cks serves {served}, ticket base is {base_ref}",
+  state-machine.transition(workspace_dir, current_state, "BLOCKED"),
+  explain (cks index identity mismatch: served commit != ticket base commit; re-wire cks to the
+           correct index before analysis), STOP. Do NOT emit an analysis from a mismatched index.
+```
+Also carry any identity signal the backend exposes (schema_version, embedding-space checksum from
+`health.backends`) into analysis.md; if `health` reports a schema/embedding-space identity the
+Planner/Evaluator cannot rely on, treat it as the §3.0 not-serviceable path (fail-loud), never a
+best-effort proceed. When `base_policy` is HEAD-tracking (not a pinned sha), skip the hard block —
+§3.3b's refresh is the right response there — but still record served vs current in analysis.md.
+
 ### 3.4 Structural traversal (cks graph) — depth gated by the §3.3 tier
 These are the most expensive retrieval calls; spend them in proportion to the §3.3
 `complexity` + `classify` tier — but **NEVER below what completeness requires**. The gate

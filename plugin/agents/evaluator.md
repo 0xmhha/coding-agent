@@ -16,6 +16,7 @@ tools:
   - mcp__plugin_coding-agent_chainbench__chainbench_test_run
   - mcp__plugin_coding-agent_chainbench__chainbench_report
   - mcp__plugin_coding-agent_chainbench__chainbench_failure_context
+  - mcp__plugin_coding-agent_chainbench__chainbench_log_search
   - mcp__plugin_coding-agent_chainbench__chainbench_stop
 skills:
   - state-machine
@@ -152,6 +153,12 @@ changed_pkgs = bash:                        # still needed for §4.4 race releva
 ```
 
 ### 4.2 Focused unit run (per cycle — the fix's own tests only)
+
+The per-cycle template is `-short` (pack `unit_test.focused_tmpl`): tests that honour
+`testing.Short()` skip slow paths, so the fast per-cycle gate stays fast. This is safe because
+the FINAL affected-closure regression (§8.0, `affected_tmpl`) is NOT `-short` and the e2e
+acceptance oracle (§7.5c) is unaffected — slow paths are still exercised once before ship. Do
+NOT add `-short` to §8.0 or to the reproduction-oracle run (`single_tmpl`).
 
 ```
 if changed_test_funcs is non-empty:
@@ -507,7 +514,7 @@ defensive coding, not data exfiltration.
 **Load the chainbench tools first (deferred plugin MCP tools).** They are exposed
 as `mcp__plugin_coding-agent_chainbench__*` with schemas that load on demand. Run
 ToolSearch once before the pre-flight check:
-`ToolSearch "select:mcp__plugin_coding-agent_chainbench__chainbench_init,mcp__plugin_coding-agent_chainbench__chainbench_start,mcp__plugin_coding-agent_chainbench__chainbench_status,mcp__plugin_coding-agent_chainbench__chainbench_test_run,mcp__plugin_coding-agent_chainbench__chainbench_report,mcp__plugin_coding-agent_chainbench__chainbench_failure_context,mcp__plugin_coding-agent_chainbench__chainbench_stop"`.
+`ToolSearch "select:mcp__plugin_coding-agent_chainbench__chainbench_init,mcp__plugin_coding-agent_chainbench__chainbench_start,mcp__plugin_coding-agent_chainbench__chainbench_status,mcp__plugin_coding-agent_chainbench__chainbench_test_run,mcp__plugin_coding-agent_chainbench__chainbench_report,mcp__plugin_coding-agent_chainbench__chainbench_failure_context,mcp__plugin_coding-agent_chainbench__chainbench_log_search,mcp__plugin_coding-agent_chainbench__chainbench_stop"`.
 
 Confirm the chainbench MCP exposes the C1 tool subset before the first call:
 
@@ -635,27 +642,56 @@ if not ok_steady:
   goto §7.6 cleanup
 ```
 
-### 7.4 Block production monitoring (2 minutes)
+### 7.4 Block production monitoring (early-exit, ≤2 minutes)
 
-go-stablenet's block time is ~1s, so a 2-minute window already observes ~120 blocks —
-more than enough to detect interval drift, empty-block runs, and consistency violations.
-A longer window adds wall-clock without adding signal.
+go-stablenet's block time is ~1s. A healthy chain proves itself in ~40 blocks; only a *sick*
+chain needs the full window. So sample as before but **exit as soon as the health verdict is
+decided** — don't burn wall-clock re-confirming a chain that is already provably fine (this was
+the fixed-2-minute waste). Two early exits, one hard cap:
 
 ```
-metrics = sample every 5s for 2 minutes:
+ENOUGH_BLOCKS = 40      # ~40s of ~1s blocks: enough to see drift / empty runs / a violation
+HARD_CAP      = 120s    # unchanged upper bound for a chain that never gets healthy
+
+metrics = sample every 5s, up to HARD_CAP:
   status.height, status.avg_block_interval_ms,
   status.empty_block_ratio, status.consensus_consistency
 
-aggregate:
-  total_blocks
-  avg_block_interval_ms
-  max_block_interval_ms
-  empty_block_ratio
-  consistency_violations  (any sample with consensus_consistency == false)
+  # EARLY FAIL — a violation is decisive; do not wait out the window:
+  if status.consensus_consistency == false OR status.max_block_interval_ms >= 5000:
+    # confirm it is a real fault, not a sampling blip, via the node logs (§7.4b):
+    if logs show a consensus/panic/fatal error → status="FAIL"; break
+  # EARLY PASS — a clearly healthy chain needs no more samples:
+  if (height - baseline) >= ENOUGH_BLOCKS AND consistency_violations == 0
+     AND max_block_interval_ms < 5000:
+    status="PASS"; break
+
+aggregate over the samples actually taken:
+  total_blocks, avg_block_interval_ms, max_block_interval_ms,
+  empty_block_ratio, consistency_violations  (any sample with consensus_consistency == false)
 
 status = "PASS" if consistency_violations == 0 AND max_block_interval_ms < 5000
-       else "FAIL"
+       else "FAIL"   # (already set by an early exit above when decided)
 ```
+
+### 7.4b Log-based fast verification (cheap early signal)
+
+Metrics tell you *that* a chain is unhealthy; the logs tell you *early* and *why* — cheaper than
+polling status to the cap. Use them both to shorten a FAIL and to corroborate a suspected one:
+
+```
+# On any suspected fault (early-FAIL branch above) OR once at end of a FAIL window:
+hits = mcp__plugin_coding-agent_chainbench__chainbench_log_search(
+         { pattern: "panic|fatal|consensus.*(stall|halt|fork)|view-?change.*timeout|apply.*error",
+           level: "error", since: <window_start> })
+if hits non-empty:
+  save first ~20 to {workspace_dir}/logs/eval-chainbench-logsignal.txt
+  ctx = mcp__plugin_coding-agent_chainbench__chainbench_failure_context()   # per-node height, tails
+  → this is the authoritative "why" for the FAIL; record it in result.summary.
+# A clean log_search on a metrics-PASS chain corroborates PASS (no wait added).
+```
+(`log_search`/`failure_context` are already granted to the Evaluator. This replaces waiting the
+full window to "be sure" — a decisive log line ends the stage immediately.)
 
 ### 7.5 Transaction tests
 
