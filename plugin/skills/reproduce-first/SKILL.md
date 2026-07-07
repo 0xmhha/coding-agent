@@ -119,7 +119,7 @@ assertion이 실패"** 여야 통과다. 인접한 다른 결함이 우연히 �
   "chainbench_test": "repro/<ticket>-<slug>",                  // chainbench_test_run 인자(category/name)
   "chainbench_test_file": "<CHAINBENCH_DIR>/tests/repro/<ticket>-<slug>.sh",
   "profile": "regression",                                     // chainbench_init 프로필
-  "binary_build_cmd": "make gstable",                          // 대상 프로젝트 빌드 명령
+  "binary_build_cmd": "make gstable",                          // ← 활성 팩 verification.build.binary_cmd (예시값; 하드코딩 아님)
   "preconditions": ["deploy SimpleStorage", "..."] }           // 환경 사전조건 요약
 ```
 analyzer가 `tier`+RED 필드를, evaluator가 GREEN 필드를 채운다. implementer는 읽기만(+ simulation은 커밋).

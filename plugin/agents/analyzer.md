@@ -520,8 +520,9 @@ AND accumulates as regression (§5.3, point 5).
 ```
 0. Resolve roots:  CB=$(echo "$CHAINBENCH_DIR")   (unset → e2e unavailable; see §5.0)
 1. BUILD the target binary from the CURRENT (unfixed) tree — this is what proves RED:
-     Bash: cd {repo_root} && make gstable        # or: go build -o build/bin/gstable ./cmd/gstable
-   binary_path = {repo_root}/build/bin/gstable   (must exist; build fail → journal + escalate/BLOCK)
+     Bash: cd {repo_root} && {ver.build.binary_cmd}    # active pack (go-stablenet: make gstable)
+   binary_path = {repo_root}/{ver.build.artifact}      # (go-stablenet: build/bin/gstable)
+   (must exist; build fail → journal + escalate/BLOCK)
 2. INIT + START a local network on that binary (pick the smallest profile that exhibits the
    symptom; `regression` gives 4 BP + 1 EN with test accounts; `minimal` for simpler repros):
      chainbench_init({ profile: "<profile>", project_root: {repo_root}, binary_path })
@@ -604,7 +605,7 @@ simulation:  { "tier":"simulation", "test_file":"<path>", "test_name":"<TestName
 e2e:         { "tier":"e2e", "test_name":"repro/<ticket>-<slug>",
                "chainbench_test":"repro/<ticket>-<slug>",
                "chainbench_test_file":"<CHAINBENCH_DIR>/tests/repro/<ticket>-<slug>.sh",
-               "profile":"<profile>", "binary_build_cmd":"make gstable",
+               "profile":"<profile>", "binary_build_cmd":"<ver.build.binary_cmd — active pack, e.g. make gstable>",
                "preconditions":[...], "idle_window":"<empty-block window built, if staleness symptom>",
                "symptom_assertion":"<the assertion that encodes the ticket symptom>",
                "symptom_red_confirmed":true, "red_confirmed":true, "red_output":"<tail>", "authored_cycle":1 }

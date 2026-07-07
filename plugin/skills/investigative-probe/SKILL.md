@@ -64,8 +64,9 @@ type: skill
   diagnosis loop**가 이 변종의 운영 절차다:
   1. 후보 지점 P에 임시 로그 라인(`log.Info/Warn` 또는 stderr `fmt.Fprintf`) 추가 — **관찰만,
      프로덕션 로직/동작 불변**.
-  2. `make gstable` 재빌드 → `chainbench_restart({binary_path, project_root})`로 **같은 네트워크에
-     새 바이너리만 스왑**(매 iter마다 init 새로 하지 말 것 — 느림).
+  2. 활성 팩 `verification.build.binary_cmd` 로 재빌드(하드코딩 말 것; 예: go-stablenet `make gstable`) →
+     `chainbench_restart({binary_path, project_root})`로 **같은 네트워크에 새 바이너리만 스왑**
+     (매 iter마다 init 새로 하지 말 것 — 느림).
   3. **재현 테스트만 1회 재실행**(`chainbench_test_run repro/<...>`). 3×반복·회귀·parent 재빌드는
      여기서 하지 않는다(그건 evaluator의 최종 확인이지 진단이 아님). 1회면 계측 로그가 나온다.
   4. `chainbench_log_search` / `log_timeline` / `failure_context` / `node_rpc` / `txpool_inspect`
