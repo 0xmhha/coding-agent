@@ -195,13 +195,18 @@ write {workspace_dir}/ticket-parsed.json = parsed
 
 ### 3.1b Primary retrieval — get_for_task (token-budgeted EvidencePack)
 Default to ONE `get_for_task` call, not a granular sweep. It returns a sanitized,
-token-budgeted pack with citations AND code bodies (typically <1.5k tokens).
+token-budgeted pack with citations, code bodies, AND `graph_neighbors` — relation
+edges (calls/called_by/…) whose targets may be edge-only citations (no body).
 ```
 pack = cks_context_get_for_task(prompt = ticket.summary + key requirements + scope.modules)
 ```
 Persist as `related-code.json.pack`. **Cite the bodies the pack returned directly in
 analysis.md — do NOT re-`Read` those spans** (the #1 source of wasted tokens). `Read`
 only spans the pack did not include.
+**Consume `graph_neighbors` FIRST when mapping produce→store→consume**: the pack's
+edges already answer "who calls / what does it call" for the top hits — issue
+`find_callers`/`find_callees` only for directions or depths the pack does not cover.
+A `degraded: true` body is a head snippet; fetch the file only if the tail matters.
 
 ### 3.1c Completeness — optimize TOTAL cost-to-correct-fix, not this turn's tokens
 The metric is the total tokens to a CORRECT, side-effect-free fix across every bug
