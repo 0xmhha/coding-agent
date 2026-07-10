@@ -207,6 +207,14 @@ only spans the pack did not include.
 edges already answer "who calls / what does it call" for the top hits — issue
 `find_callers`/`find_callees` only for directions or depths the pack does not cover.
 A `degraded: true` body is a head snippet; fetch the file only if the tail matters.
+**Consume knowledge chunks (invariant/convention) as the expected-behavior spec**: the
+pack reserves slots for domain-rule chunks. Use them to (a) supply EXPECTED values for
+the reproduction test's SECONDARY assertions — a rule states what correct behavior is,
+which is exactly what an oracle asserts — and (b) seed or prune hypotheses. Knowledge
+locates and specifies; it cannot certify: a rule makes a hypothesis a *candidate* only,
+the SYMPTOM assertion still comes from the ticket phenomenon (never from a rule or your
+hypothesis), and only a runtime RED certifies the bug. If a rule contradicts observed
+runtime behavior, runtime wins — record the discrepancy in findings.log for curation.
 
 ### 3.1c Completeness — optimize TOTAL cost-to-correct-fix, not this turn's tokens
 The metric is the total tokens to a CORRECT, side-effect-free fix across every bug
@@ -330,6 +338,10 @@ timestamped line per material finding; do NOT rewrite earlier lines.
 ```
 bash: printf '%s  %s\n' "$(date -u +%FT%TZ)" "<finding>" >> {workspace_dir}/findings.log
 ```
+Label each hypothesis line with its evidence tier as it evolves: `candidate` (from pack
+knowledge or static reading) → `ruled-out(static)` (contradicted by code reading — reopen
+it if the runtime PASS/FAIL pattern later disagrees) → `confirmed(runtime)` (causally
+tied to the RED failure pattern). Never write `confirmed` before the RED run.
 Journal at least: each ruled-out hypothesis (+ why), each cks edge that confirmed or
 refuted a candidate (`file:line`), the chosen reproduction tier (+ why), the RED/GREEN
 transitions you observe, and — for e2e — the chainbench signals that mattered
