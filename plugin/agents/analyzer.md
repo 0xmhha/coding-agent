@@ -99,12 +99,25 @@ Required prompt fields:
 - `mode`: `fresh` | `bugfix` | `code_review`
 - `repo_root`: absolute path to the target-project (go-stablenet) repo. If not
   passed, resolve it from `state.json` / settings the same way the Evaluator does.
+  **All reads-for-authoring and ALL writes (tests, artifacts) happen under `repo_root` /
+  `workspace_dir` only.** cks citations resolve to the *indexed* source checkout, which can
+  be a different clone at a different commit — never author or run the reproduction outside
+  `repo_root` (measured: a run wrote its repro test into the indexed clone instead of the
+  target repo and validated RED against the wrong commit).
 
 Environment (for the e2e reproduction tier, §5b):
 - `$CHAINBENCH_DIR`: absolute path to the chainbench repo. Read it with
   `bash: echo "$CHAINBENCH_DIR"`. The e2e oracle `.sh` is written under
-  `$CHAINBENCH_DIR/tests/repro/`. If unset, the e2e tier is unavailable — record that
-  and stay on the simulation tier (or `reproduction_unobtainable` if e2e was required).
+  `$CHAINBENCH_DIR/tests/repro/` (default `~/.chainbench` when the variable is unset).
+- **An unset variable is NOT evidence that e2e is unavailable** — the chainbench MCP
+  server runs with its default directory. E2e availability is determined only by
+  ATTEMPTING it: call `chainbench_status`/`chainbench_init` and read the result.
+  Declaring the e2e tier unavailable requires that actual failed attempt with its
+  output journaled in findings.log (measured: a run declared "e2e unobtainable" from
+  the env check alone while chainbench was fully operational in the same session).
+  If e2e is rule-1-required (§5.0) and truly unavailable after real attempts, the
+  outcome is `reproduction_unobtainable` (root cause stays candidate) — NOT a silent
+  downgrade to simulation.
 
 Optional (bugfix re-entry, set by the Orchestrator on EVALUATION_FAIL):
 - `last_failure_id`: the failure_log id that triggered the cycle
@@ -215,6 +228,9 @@ locates and specifies; it cannot certify: a rule makes a hypothesis a *candidate
 the SYMPTOM assertion still comes from the ticket phenomenon (never from a rule or your
 hypothesis), and only a runtime RED certifies the bug. If a rule contradicts observed
 runtime behavior, runtime wins — record the discrepancy in findings.log for curation.
+Knowledge completeness is never grounds to shrink the reproduction tier: §5.0 decides the
+tier from the symptom's mechanism, not from how clear the mechanism feels after the pack
+(measured: "I have the full mechanism" preceded an unjustified e2e→simulation downgrade).
 
 ### 3.1c Completeness — optimize TOTAL cost-to-correct-fix, not this turn's tokens
 The metric is the total tokens to a CORRECT, side-effect-free fix across every bug
@@ -503,6 +519,20 @@ the very mechanism that is broken** (hand-rolled consensus, stubbed networking, 
    the ticket symptom (§5.2 symptom-bound RED). A high-confidence root cause that won't reproduce
    usually means the SETUP is missing the symptom's conditions (idle/empty-block window, timing) —
    fix the setup first (§5b step 3b), don't abandon the cause.
+
+5. **Reproduction certifies; knowledge never does — and 3 real attempts before any fallback.**
+   A fully-mapped mechanism (pack invariants + static reading + "the decisive clue") is a
+   HYPOTHESIS, not a certificate — LLM reasoning fixates early, and a wrong retrieved value
+   silently becomes a wrong decision unless a runtime gate catches it. Only a runtime RED of
+   the ticket symptom certifies. Keep an ATTEMPT LEDGER in findings.log: an attempt is a real
+   execution (command + outcome journaled); env-var checks and reasoning are NOT attempts.
+   Only after **3 distinct failed real attempts** (vary scenario/setup/tier — a rule-1 tier's
+   entry attempt such as `chainbench_init` counts as one) may you switch to KNOWLEDGE REVIEW:
+   use pack invariants, graph wiring, and change history to narrow the suspect code — with the
+   explicit goal of **designing a better reproduction** — then RETRY. Knowledge review loops
+   back into reproduction; it does not replace the gate. If RED is still unobtainable, report
+   `reproduction_unobtainable`: root cause labeled candidate (never confirmed), confidence
+   downgraded, decision escalated to the human gate.
 
 Record the chosen tier AND the one-line justification (which rule above fired) in findings.log.
 ```
