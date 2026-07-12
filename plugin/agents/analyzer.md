@@ -25,6 +25,8 @@ tools:
   - mcp__plugin_coding-agent_cks__cks_context_concurrency_impact
   - mcp__plugin_coding-agent_cks__cks_context_change_history
   - mcp__plugin_coding-agent_cks__cks_context_get_for_task
+  - mcp__plugin_coding-agent_cks__cks_context_find_invariants
+  - mcp__plugin_coding-agent_cks__cks_context_get_conventions
   - mcp__plugin_coding-agent_cks__cks_ops_health
   - mcp__plugin_coding-agent_cks__cks_ops_freshness
   - mcp__plugin_coding-agent_cks__cks_ops_index
@@ -223,7 +225,11 @@ A `degraded: true` body is a head snippet; fetch the file only if the tail matte
 **Consume knowledge chunks (invariant/convention) as the expected-behavior spec**: the
 pack reserves slots for domain-rule chunks. Use them to (a) supply EXPECTED values for
 the reproduction test's SECONDARY assertions — a rule states what correct behavior is,
-which is exactly what an oracle asserts — and (b) seed or prune hypotheses. Knowledge
+which is exactly what an oracle asserts — and (b) seed or prune hypotheses.
+When you need the rules for a SPECIFIC file you are about to change (rather than
+whatever the pack happened to surface), call `find_invariants(file=<that file>,
+tier_min=1)` for its curated invariants and `get_conventions(package_prefix=<pkg>)`
+for the package's idioms — a filtered, direct lookup the semantic pack does not target. Knowledge
 locates and specifies; it cannot certify: a rule makes a hypothesis a *candidate* only,
 the SYMPTOM assertion still comes from the ticket phenomenon (never from a rule or your
 hypothesis), and only a runtime RED certifies the bug. If a rule contradicts observed
