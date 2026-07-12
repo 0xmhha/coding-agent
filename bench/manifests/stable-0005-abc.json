@@ -22,7 +22,8 @@
       "_quality": "clean (base==indexed head 0bf2f4d1b -> zero index drift; cross-module staleness)"
     }
   ],
-  "go_stablenet_root": "../go-stablenet-pr-77",
+  "_go_stablenet_root_note": "Must equal the live cks source_root so A_cks retrieval and the edit target share one tree. Reconciled 2026-07-12 to the pr-77-gstable cutover checkout (go-stablenet/pr/pr-77-problem @ 0bf2f4d1b); the prior ../go-stablenet-pr-77 no longer exists.",
+  "go_stablenet_root": "../go-stablenet/pr/pr-77-problem",
   "batch_size": 1,
   "config": { "max_eval_cycles": 3 }
 }
