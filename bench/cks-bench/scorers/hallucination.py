@@ -194,10 +194,28 @@ def _grep_repo(symbol: str, go_stablenet_root: str) -> bool:
         return False
 
 
+def _is_domain_doc(cite_file: str, corpus_root: str) -> bool:
+    """True if the cited file is a cks domain-knowledge corpus document.
+
+    The cks context injects domain-knowledge entries (e.g.
+    ``A1.wbft_core.quorum_calc.md``); a model citing one is referencing the
+    knowledge source it drew a fact from, not fabricating code. Those files
+    are absent from the go-stablenet tree by design, so verify them against
+    the corpus instead. Extension drift (.md vs .yaml) is tolerated.
+    """
+    if not corpus_root:
+        return False
+    base = os.path.basename(cite_file)
+    stem = base.rsplit(".", 1)[0] if "." in base else base
+    candidates = [base] + [stem + ext for ext in (".md", ".yaml", ".yml")]
+    return any(os.path.isfile(os.path.join(corpus_root, c)) for c in candidates)
+
+
 def _verify_citation(
     citation: Citation,
     go_stablenet_root: str,
     cks_tool: Optional[Callable],
+    domain_corpus_root: Optional[str] = None,
 ) -> CitationVerdict:
     """Verify a single citation; return a CitationVerdict."""
     abs_path = os.path.join(go_stablenet_root, citation.file)
@@ -205,6 +223,16 @@ def _verify_citation(
 
     # Check 1: file exists on disk
     if not os.path.isfile(abs_path):
+        # A citation to a cks domain-knowledge document is a knowledge-source
+        # reference, not fabricated code — it is not in the go-stablenet tree
+        # by design. Verify it against the corpus before flagging. A wrong doc
+        # still forfeits location credit (loc_f1); it is just not a fabrication.
+        if _is_domain_doc(citation.file, domain_corpus_root):
+            return CitationVerdict(
+                citation=citation,
+                is_hallucination=False,
+                reason="cks domain-knowledge doc (not code)",
+            )
         return CitationVerdict(
             citation=citation,
             is_hallucination=True,
@@ -271,6 +299,7 @@ def score_hallucination(
     citations: List[Citation],
     go_stablenet_root: str,
     cks_tool: Optional[Callable] = None,
+    domain_corpus_root: Optional[str] = None,
 ) -> HallucinationScore:
     """Score hallucinations for all citations in a response.
 
@@ -279,9 +308,12 @@ def score_hallucination(
     citations : list of Citation from the parsed AI response
     go_stablenet_root : absolute path to the go-stablenet repo
     cks_tool : optional cks dispatcher callable
+    domain_corpus_root : optional path to the cks domain-knowledge corpus;
+        citations to a corpus doc (not in the go-stablenet tree) are
+        knowledge-source references, not fabricated code.
     """
     verdicts = [
-        _verify_citation(cite, go_stablenet_root, cks_tool)
+        _verify_citation(cite, go_stablenet_root, cks_tool, domain_corpus_root)
         for cite in citations
     ]
     hallucination_count = sum(1 for v in verdicts if v.is_hallucination)

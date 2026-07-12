@@ -75,6 +75,7 @@ def _make_method(method_id: str, manifest: Dict[str, Any], cks_tool: Optional[An
     if cls is None:
         raise ValueError(f"Unknown method: {method_id}")
     root = manifest["go_stablenet_root"]
+    corpus_root = manifest.get("domain_corpus_root")
     # M2/M3/M4 accept cks_tool; M1 does not
     try:
         return cls(go_stablenet_root=root, cks_tool=cks_tool)
@@ -119,6 +120,7 @@ def _score_cell(
     ask_result: AskResult,
     go_stablenet_root: str,
     cks_tool: Optional[Any] = None,
+    domain_corpus_root: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Extract and score a single cell; return the result dict."""
     from bench_io.envelope import Citation
@@ -139,7 +141,7 @@ def _score_cell(
         keywords,
         parse_failed=(parsed.parse_mode == "failed"),
     )
-    halluc = score_hallucination(predicted_cites, go_stablenet_root, cks_tool)
+    halluc = score_hallucination(predicted_cites, go_stablenet_root, cks_tool, domain_corpus_root)
     info_vol = score_info_volume(ask_result.injected_tokens)
 
     return {
@@ -223,6 +225,7 @@ def run(
 
     driver = _make_driver(manifest)
     root = manifest["go_stablenet_root"]
+    corpus_root = manifest.get("domain_corpus_root")
 
     try:
         pending = pending_cells(state)
@@ -264,7 +267,7 @@ def run(
 
             # Score
             try:
-                cell_result = _score_cell(question, ask_result, root, cks_tool)
+                cell_result = _score_cell(question, ask_result, root, cks_tool, corpus_root)
                 cell_result["method_id"] = mid
             except Exception as exc:
                 mark_cell_failed(state, qid, mid, f"scoring error: {exc}")
