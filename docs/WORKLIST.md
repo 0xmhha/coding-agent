@@ -15,6 +15,48 @@
 
 ---
 
+## 진척 갱신 (2026-07-12) — cks/ckg/ckv 종결 후 재검토: Phase 2 라이브 언블록
+
+코드 대조 재검토(coding-agent `eced1c0`/v0.1.53, 라이브 `cks_ops_health`, sibling repo `remaining` 문서 3종).
+**07-05 절 이후 상황이 크게 바뀜** — 이 절이 최신 기준.
+
+### 라이브 검증 (ground truth)
+- **cks 서빙 정합·최신**: `cks-stablenet`(builder `0.1.0-90dc885d`) status=ok, serviceable=true,
+  **`alignment.ok=true`·`source_root_ok=true`·freshness `fresh=true`**(실측).
+- 서빙 데이터셋 = **신규 컷오버 `pr-77-gstable`**: ckg schema 1.23·graph_digest `6231441…`·head `0bf2f4d1b`,
+  ckv **bge-m3(=reindex-A)·dim 1024**·head `0bf2f4d1b`, source_root = `go-stablenet/pr/pr-77-problem`(HEAD `0bf2f4d1b`).
+- ∴ **07-05 절의 T-2(cks 배선)는 진짜 완료·라이브 검증됨**(당시 sha 다운그레이드 단언 → 지금은 digest·alignment 실측 통과).
+
+### 외부 cks/ckg/ckv — 실질 종결
+- **cks**: flow 4종 + `find_invariants`/`get_conventions` 표면 노출(#34), ckg_node_id 은퇴(#33), `pr-77-gstable` 컷오버(M6-data)·M5 배선(#38/#39).
+- **ckg**: binary-reachable 스코핑(#55), `graph_digest` pin + atomic cold rebuild + canonical_id 통합(#53). 열린 항목 소수·전부 P1 이하(Korean/CJK 테스트·Stage B harness).
+- **ckv**: flow 도구 4종 CKV 구현+MCP 노출(Phase D), `FindInvariants`/`GetConventions` 노출(#35), **Qwen3 차원 락 ADR-008=1024-truncate**, reindex P2~P5 CKV-side 완료. 잔여 4건 전부 대형 corpus/CKS 오케스트레이션 의존(우리 소관 아님).
+
+### 우리쪽 완료·미기록 (0.1.46→0.1.53 — 07-05 이후, WORKLIST에 없던 done)
+| 버전 | 작업 |
+|---|---|
+| 0.1.47/48 (#56/#57) | bench transcript hook·측정 인프라 하드닝 / shipped prompt PR-77 정답 누출 제거 |
+| 0.1.49 (#58) | per-cycle 검증 가속 + cks contamination gate |
+| 0.1.50 (#59) | 런타임 프로젝트 감지 + per-project tools routing |
+| 0.1.51/52 | knowledge-first + hard reproduction gate / attempt ledger + knowledge loop-back |
+| **0.1.53 (#60)** | analyzer에 `find_invariants`/`get_conventions` cks 도구 배선 + C1 스키마 미러(라이브 pr-77-gstable 검증) |
+
+### 크리티컬 패스 (우리 소관 잔여 — 실행 순서)
+| 순위 | 작업 | 상태 |
+|---|---|---|
+| **0** | **bench 매니페스트 `go_stablenet_root` 정정** → 라이브 source_root | ✅ **완료 (07-12)** — `stable-0005-abc.json`: `../go-stablenet-pr-77`(부재) → `../go-stablenet/pr/pr-77-problem`. (deprecated `stablenet-pr77.json`은 `_superseded_by`로 실행 금지, 미정정) |
+| **1** | **T-3 PR-77 통합 bench** (reindex-A/bge-m3) | 🟢 **언블록**(cks 라이브) — 승인+autopilot 대기 |
+| **2** | **T-4 H 가드레일** (코드-도출 불변식, planner §5.2b/evaluator §4.6 always-on) | 🟢 **enabler 전량 도착**(flow/invariant/conventions 3-repo 배선 완료) — flow 인터페이스 확정 후 착수 |
+| **3** | reindex-B(Qwen3) A→B 임베딩 델타 측정 | ⬜ 대기 — CKV Qwen3 인덱스 빌드(cks M4) 선행 |
+
+### 홀드 (유지) / 협의 회신 (이제 답 가능)
+- **홀드**: 검색 캐시(rag §2.1)·lessons.md 학습루프(harness #4) = T-3 베이스 측정 후.
+- **회신 가능**: flow/invariant 4종 완료출하 ✅확정(라이브 노출+0.1.53 소비 검증) / P3 종결(ckg #53 Q1·Q2·Q6) → relay·커버리지 최종확인만 잔여([`coordination-outbound-2026-07-05.md`](./coordination-outbound-2026-07-05.md)).
+
+> **한 줄:** 외부 3-repo 종결 + cks 라이브 정합 → **남은 것은 T-3 thesis 측정**(선결=매니페스트 경로정정 ✅완료) → T-4 H 가드레일 → (Qwen3 인덱스 도착 시) reindex-B 델타. 홀드 2건은 T-3 이후.
+
+---
+
 ## 진척 갱신 (2026-07-05) — Phase 2 선행 의존 해소 + T-2 완료
 
 **T-2(cks 배선) 완료.** Phase 2를 막던 대기 2건이 이 머신(`~/work/github/0xmhha/auto-coding`)에서 충족 확인·배선·단언 통과:

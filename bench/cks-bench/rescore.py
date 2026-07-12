@@ -58,6 +58,12 @@ def main(argv=None) -> int:
     root = os.environ.get("GO_STABLENET_ROOT") or os.path.normpath(
         os.path.join(_BENCH_ROOT, "..", "..", "..", "go-stablenet"))
 
+    # cks domain-knowledge corpus: citations to a corpus doc are knowledge-source
+    # references, not fabricated code (see scorers.hallucination).
+    corpus = os.environ.get("CKS_DOMAIN_CORPUS_ROOT") or os.path.normpath(
+        os.path.join(_BENCH_ROOT, "..", "..", "..", "code-knowledge-system",
+                     "generated", "domain-corpus", "go-stablenet", "entries"))
+
     cks_tool = None
     cks_ctx = None
     try:
@@ -84,7 +90,7 @@ def main(argv=None) -> int:
             ch = False
             if do_h:
                 old = d.get("hallucinations", {}).get("hallucination_count")
-                new_score = score_hallucination(cites, root, cks_tool)
+                new_score = score_hallucination(cites, root, cks_tool, corpus)
                 d["hallucinations"] = new_score.to_dict()
                 ch = ch or (old != new_score.hallucination_count)
             if do_c:
