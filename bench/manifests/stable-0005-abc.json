@@ -1,6 +1,7 @@
 {
   "experiment": "gsn-stable0005-abc",
-  "_doc": "Single-task A/B/C cell for STABLE-0005 (miner-anzeon / PR #77), whole-approach modes per docs/bench-abc-mode-definitions.md. A=coding-agent+cks pipeline; B=bare LLM+code+grep solver; C=project-native .claude solver. go_stablenet_root is the cks source_root (the indexed tree) so A's retrieval and the edit target agree.",
+  "_doc": "Single-task A/B/C cell for STABLE-0005 (miner-anzeon / PR #77), whole-approach modes per docs/bench-abc-mode-definitions.md. A=coding-agent+cks pipeline; B=bare LLM+code+grep solver; C=project-native .claude solver.",
+  "_superseded_by": "For folder-isolated execution use the single-arm split stable-0005-{A,B,C}.json — each arm runs in its own worktree at 0bf2f4d1b so the cks source_root (go-stablenet/pr/pr-77-problem) stays pristine and arms cannot cross-contaminate or leak into the cks/ckg index. This combined manifest would run all three arms in ONE go_stablenet_root; do not use it for the isolated run.",
   "modes": ["A_cks", "B_code_only", "C_project_skills"],
   "mode_agents": {
     "A_cks": "analyzer",
@@ -22,8 +23,8 @@
       "_quality": "clean (base==indexed head 0bf2f4d1b -> zero index drift; cross-module staleness)"
     }
   ],
-  "_go_stablenet_root_note": "Must equal the live cks source_root so A_cks retrieval and the edit target share one tree. Reconciled 2026-07-12 to the pr-77-gstable cutover checkout (go-stablenet/pr/pr-77-problem @ 0bf2f4d1b); the prior ../go-stablenet-pr-77 no longer exists.",
-  "go_stablenet_root": "../go-stablenet/pr/pr-77-problem",
+  "_go_stablenet_root_note": "DEPRECATED path for this combined manifest — pointing it at the cks source_root (pr-77-problem) would contaminate the indexed tree. Isolated runs use the single-arm split; see _superseded_by. Fairness for A_cks is commit-equality (worktree HEAD == cks indexed_head 0bf2f4d1b), not path-equality.",
+  "go_stablenet_root": "../go-stablenet/pr/bench-A-cks",
   "batch_size": 1,
   "config": { "max_eval_cycles": 3 }
 }
