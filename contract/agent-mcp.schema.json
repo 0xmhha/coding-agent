@@ -77,6 +77,16 @@
           "description": "PR refs (provenance) and/or BM25-ranked hunk evidence for a symbol or intent.",
           "input": { "properties": { "intent": { "type": "string" }, "symbol": { "type": "string" }, "k": { "type": "number" }, "max_count": { "type": "number" } } }
         },
+        "cks_context_find_invariants": {
+          "owner": "cks",
+          "description": "Curated invariants (domain rules) filtered by file, policy category, and minimum confidence tier. Direct lookup for the rules governing a file about to change.",
+          "input": { "properties": { "file": { "type": "string" }, "category": { "type": "string" }, "tier_min": { "type": "number" } } }
+        },
+        "cks_context_get_conventions": {
+          "owner": "cks",
+          "description": "Per-package AST-convention summaries (codebase idioms: error handling, locking, naming) under a package prefix.",
+          "input": { "properties": { "package_prefix": { "type": "string" } } }
+        },
         "cks_ops_health": {
           "owner": "cks",
           "description": "Backend reachability + version pins. Reports degraded when ckv (embedder) is unavailable.",
