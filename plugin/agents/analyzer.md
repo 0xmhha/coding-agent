@@ -371,6 +371,32 @@ transitions you observe, and — for e2e — the chainbench signals that mattere
 which the symptom appears). `analysis.md` is the distilled conclusion; `findings.log` is
 the trail that produced it. Both are persisted artifacts.
 
+### 4.0b Evidence distillation — retrieve broad, keep the WORKING CONTEXT narrow
+The analysis is many turns (retrieval → probe → observe → journal), and **every turn re-reads
+the whole live context**. So a large raw output pasted into the conversation once is paid again
+on *each* subsequent turn — this is the analyzer's dominant token cost (measured: ~96% of tokens
+are cache-reads of accumulated context, and the §5c observe/log step is the biggest single
+contributor). The rule: bring into active context only the **distilled** signal; route the raw to
+a file and cite it by path.
+
+1. **Big outputs go to files, not into the reasoning.** `tee` large tool output to a file under
+   `{workspace_dir}/logs/` (or a persisted artifact — `related-code.json`, findings.log) and pull
+   back only the **discriminating slice**:
+   - large `Bash` (whole-suite output, big grep, `git log`) → `… 2>&1 | tee {logs}/x.log | tail -N`
+     (or `grep -m` the marker); reason from the tail/match, not the full dump.
+   - `Read` of a big file → scoped `Read(offset,limit)` around the cited range (§3.1b), never the
+     whole file into context.
+   - chainbench `log_search`/`log_timeline` → a tight `pattern` + small limit (§5c step 5), not a
+     broad dump.
+2. **Distill each finding to one line, then drop the raw from reasoning.** After a retrieval/probe
+   yields its answer, write the *takeaway* (`file:line` / observed value) to findings.log and do
+   NOT re-emit or re-`Read` the raw output on later turns — the file holds it if needed again.
+3. **cks pack bodies are already the digest** — cite them (§3.1b), don't re-Read; don't paste the
+   whole `related-code.json` back into a turn.
+
+Net: the same evidence is *retrieved broadly* (completeness unchanged — §3.0b tiers still govern
+what you fetch) but *injected narrowly*, so the per-turn context (re-read every turn) stays small.
+
 Do NOT jump to a guess. **Apply the `root-cause-lifecycle` skill** to derive the cause:
 keep candidate value(s) → enumerate EVERY copy/cache (cks `find_callers`/`impact_analysis`)
 → failure-mode per edge → **for "after trigger X, symptom persists then clears" symptoms,
@@ -721,6 +747,10 @@ while root cause NOT runtime-confirmed AND iter < 4:        # time-boxed; see bu
   5. OBSERVE: read the instrumented lines from the node logs —
        chainbench_log_search / chainbench_log_timeline / chainbench_failure_context /
        chainbench_node_rpc / chainbench_txpool_inspect. Record the ACTUAL value of V.
+       ⚠️ DISTILL (§4.0b): search with a TIGHT pattern for the instrumentation marker + a small
+       limit (not a broad log dump) — you need the *discriminating lines*, not the full log. Write
+       the observed value (one line) to findings.log and do NOT keep the raw log block in context;
+       re-searching the file is cheaper than re-reading a big dump on every later turn.
   6. DECIDE: the candidate whose predicted value actually appears is confirmed; the others are
      REFUTED BY OBSERVATION (stronger than static refutation). If still ambiguous, move the
      instrumentation one hop deeper down the value lifecycle (producer → cache → consumer) and
