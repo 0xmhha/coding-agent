@@ -37,6 +37,7 @@
 | [ADR-0002](adr/ADR-0002-setup-and-doctor.md) | setup 확장 + doctor | Accepted · 구현됨 (v0.1.30) |
 | [ADR-0003](adr/ADR-0003-reproduction-and-fix-validity.md) | Reproduction vs Fix-Validity + 2-티어 재현 | Accepted · 구현됨 (v0.1.25), 라이브 무회귀 잔여 |
 | [ADR-0004](adr/ADR-0004-doctor-remediation-routing.md) | doctor→setup remediation routing | Accepted · 구현됨 |
+| [ADR-0005](adr/ADR-0005-stablenet-expert-marketplace-split.md) | stablenet-expert 마켓플레이스 분리 + core-dev/cq 경계 | Accepted · 구현됨 (§2.3 cq 분리는 철회) |
 
 ## Tier 3 — 상태 / 잔여작업 (살아있는 backlog)
 

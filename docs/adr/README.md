@@ -11,8 +11,10 @@
 | [ADR-0002](ADR-0002-setup-and-doctor.md) | `/coding-agent:setup` 확장 + `/coding-agent:doctor` | Accepted (2026-06-23) | 구현됨 — `plugin/commands/{setup,doctor}.md`, PR #22·#23 머지 (v0.1.30) |
 | [ADR-0003](ADR-0003-reproduction-and-fix-validity.md) | Reproduction vs Fix-Validity 분리 + 2-티어 재현 | Accepted (2026-06-23) | 구현·머지 — PR #18 (v0.1.25). 라이브 무회귀 잔여(§6) |
 | [ADR-0004](ADR-0004-doctor-remediation-routing.md) | doctor→setup remediation routing + single-source fix table | Accepted (2026-06-26) | 구현됨 — PR #31·#33, `plugin/scripts/doctor.py` REMEDIATION 테이블 |
+| [ADR-0005](ADR-0005-stablenet-expert-marketplace-split.md) | stablenet-expert 마켓플레이스 분리 + core-dev/cq 경계 | Accepted (2026-07-20) | 구현됨 — `stablenet-expert` 리포로 이관 완료(§2.1/2.2/2.4). §2.3(cq 분리)은 재검토 후 철회 |
 
 의존 관계: ADR-0001 ← ADR-0002 ← ADR-0004 (도메인팩 → setup/doctor → remediation 라우팅).
+ADR-0005는 ADR-0001(도메인팩)을 전제로 한다.
 ADR-0003은 독립이며, 검증 절차는 [`../reproduction-verification-runbook-2026-06-23.md`](../reproduction-verification-runbook-2026-06-23.md).
 
 > 비고: 이 ADR들은 각각 단일 토픽을 둘러싼 **응집된 결정 묶음**(보통 결정 4건)으로 작성돼 있어,
