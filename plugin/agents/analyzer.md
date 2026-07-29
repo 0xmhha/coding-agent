@@ -213,8 +213,16 @@ Default to ONE `get_for_task` call, not a granular sweep. It returns a sanitized
 token-budgeted pack with citations, code bodies, AND `graph_neighbors` — relation
 edges (calls/called_by/…) whose targets may be edge-only citations (no body).
 ```
-pack = cks_context_get_for_task(prompt = ticket.summary + key requirements + scope.modules)
+pack = cks_context_get_for_task(
+  prompt = ticket.summary + key requirements + scope.modules,
+  intent = "bug_fix")   # bugfix/EVALUATION_FAIL re-entry; "feature_add" for fresh, "qa_review" for code_review
 ```
+**Always pass `intent` — the pipeline mode fixes it, so never leave it to the
+server**: cks's internal classifier degrades to a broad Unknown on most prompts,
+which silently disables intent-tuned ranking (symbol-kind filters, test/doc/header
+demotion, intent path globs). Mode → intent: `bugfix` → `bug_fix`, `fresh`/full →
+`feature_add`, `code_review` → `qa_review`. Invalid values fail loud, so typos
+surface immediately.
 Persist as `related-code.json.pack`. **Cite the bodies the pack returned directly in
 analysis.md — do NOT re-`Read` those spans** (the #1 source of wasted tokens). `Read`
 only spans the pack did not include.

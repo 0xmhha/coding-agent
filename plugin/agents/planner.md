@@ -170,8 +170,13 @@ sanitized, token-budgeted EvidencePack with citations AND code bodies for the ta
 
 ```
 pack = mcp__plugin_coding-agent_cks__cks_context_get_for_task(
-  prompt = ticket.summary + " " + key requirements + " " + scope.modules)
+  prompt = ticket.summary + " " + key requirements + " " + scope.modules,
+  intent = "bug_fix")   # bugfix design; "feature_add" for full, "qa_review" for code_review
 ```
+**Always pass `intent`** (fixed by the pipeline mode — `bugfix` → `bug_fix`,
+`full` → `feature_add`, `code_review` → `qa_review`): the server-side classifier
+falls back to a broad Unknown on most prompts, silently disabling intent-tuned
+ranking. Invalid values fail loud.
 
 Persist as `related-code.json.pack`. **Cite the bodies the pack already returned
 directly in analysis.md — do NOT re-`Read` those files.** Re-reading a span cks
